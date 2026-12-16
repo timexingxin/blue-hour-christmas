@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>华华，我有一颗圣诞树给你哦 · Merry Christmas</title>
+  <meta name="theme-color" content="#020814" />
+  <meta name="format-detection" content="telephone=no, email=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cpath d=%27M32 6 14 50h36z%27 fill=%27%232f72cc%27/%3E%3Ccircle cx=%2732%27 cy=%278%27 r=%275%27 fill=%27%23ecc987%27/%3E%3C/svg%3E" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="蓝调时刻下的交互式 3D 代码赛博圣诞树：极光雪山、星涡点亮与粒子成树。" />
+  <link rel="stylesheet" href="./fonts/fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-stage="intro" data-mode="bluehour">
+  <!-- Main 3D WebGL Stage: polar sky, aurora, glacier peaks, ice lake, particle tree -->
+  <canvas id="gl-canvas" aria-label="蓝调赛博圣诞树三维交互舞台"></canvas>
+  <!-- 3D-projected light layer: north star, comet trails, cyber echo glyphs, tap ripples -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <div class="atmosphere-vignette" aria-hidden="true"></div>
+
+  <!-- Act 1: Opening Ritual -->
+  <main id="intro-stage" class="intro-stage" aria-live="polite">
+    <div class="intro-bottom-cluster">
+      <p id="intro-greeting" class="intro-greeting">
+        <span id="intro-recipient">华华</span>，我有一颗圣诞树给你哦
+      </p>
+      <button id="ignite-btn" class="ignite-btn" type="button" aria-label="点击点亮蓝调圣诞树">
+        <span class="ignite-btn-ring" aria-hidden="true"></span>
+        <span class="ignite-btn-label">点击点亮</span>
+      </button>
+      <p class="intro-hint">开启声音，蓝调体验更完整</p>
+    </div>
+  </main>
+
+  <!-- Act 2 & 3: Editorial Overlay -->
+  <header id="scene-header" class="scene-header" aria-hidden="true">
+    <div class="brand-signature">
+      <p class="eyebrow">Winter Symphony <span class="eyebrow-dot" aria-hidden="true">·</span> 2026</p>
+      <h1 class="display-title">Merry Christmas</h1>
+      <p id="dedication-line" class="dedication-line">致 <span id="header-recipient">华华</span></p>
+      <p id="blessing-copy" class="blessing-copy">愿每一年圣诞都是你和我，<br class="m-br" />愿你今后过的越来越好</p>
+      <p class="signature-tagline"><span class="tagline-rule" aria-hidden="true"></span>Blue Hour · Ice Crystal Aurora</p>
+    </div>
+  </header>
+
+  <!-- Cyber whisper: the tree's own source, typing itself into the frost -->
+  <pre class="code-whisper" aria-hidden="true"><code><span>const tree = new BlueHour({ particles: 41400 });</span>
+<span>tree.weave(ribbon, { turns: 3, hue: "champagne" });</span>
+<span>tree.hang(baubles.frost, lights.warm);</span>
+<span>star.crown({ at: "3.55s", glow: Infinity });</span>
+<span>for (const wish of wishes) sky.bloom(wish);</span>
+<span>snow.density = 1.0;   // 12.25 · 00:00</span>
+<span>return merry(christmas);</span></code></pre>
+
+  <div id="gesture-tip" class="gesture-tip" aria-hidden="true">
+    拖拽旋转视角 · 滚轮缩放 · 点击树身点亮许愿脉冲
+  </div>
+
+  <!-- Minimal Control Dock -->
+  <nav id="control-dock" class="control-dock" aria-label="场景控制栏" aria-hidden="true">
+    <div class="dock-group dock-modes" role="tablist" aria-label="形态切换">
+      <button class="dock-btn is-active" type="button" role="tab" aria-selected="true" data-mode-btn="bluehour">
+        蓝调星尘
+      </button>
+      <button class="dock-btn" type="button" role="tab" aria-selected="false" data-mode-btn="nebula">
+        星云散落
+      </button>
+    </div>
+    <div class="dock-divider" aria-hidden="true"></div>
+    <div class="dock-group dock-actions">
+      <button id="sound-btn" class="dock-btn" type="button" aria-pressed="false" title="开关蓝调冬日配乐">
+        声音：关
+      </button>
+      <button id="replay-btn" class="dock-btn" type="button" title="重新播放星涡聚树动画">
+        重播
+      </button>
+      <button id="clean-btn" class="dock-btn dock-btn-ghost" type="button" title="隐藏界面以纯净观赏（按 H 键恢复）">
+        纯净模式
+      </button>
+    </div>
+  </nav>
+
+  <button id="restore-ui-btn" class="restore-ui-btn" type="button" aria-label="退出纯净模式">
+    显示控制
+  </button>
+
+  <div id="fallback-notice" class="fallback-notice" hidden>
+    当前浏览器未启用 WebGL，已切换至精简渲染模式。建议使用 Chrome、Edge 或 Safari 获得完整 3D 蓝调粒子体验。
+  </div>
+
+  <script src="./audio.js"></script>
+  <script src="./shaders.js"></script>
+  <script src="./details.js"></script>
+  <script src="./scene.js"></script>
+</body>
+</html>
