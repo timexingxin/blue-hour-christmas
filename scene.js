@@ -14,13 +14,14 @@
 
   const SH = global.BlueHourShaders;
 
-  const TOTAL_PARTICLES = 41400;
-  const SNOW_COUNT = 1600;
+  const IS_COMPACT_VIEW = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const TOTAL_PARTICLES = IS_COMPACT_VIEW ? 56000 : 96000;
+  const SNOW_COUNT = IS_COMPACT_VIEW ? 1400 : 2000;
   const TREE_HEIGHT = 5.65;
-  const TREE_BASE_RADIUS = 2.38;
-  const STAR_Y = 5.82;
+  const TREE_BASE_RADIUS = 2.46;
+  const STAR_Y = 5.88;
   const STAR_REST_Y = 0.92;
-  const RIBBON_TURNS = 3.0;
+  const RIBBON_TURNS = 3.25;
   const FOV_Y = (44 * Math.PI) / 180;
   const TAN_HALF = Math.tan(FOV_Y * 0.5);
   const TAU = Math.PI * 2;
@@ -244,111 +245,151 @@
 
     let idx = 0;
 
-    // Layer 0: nine-tier pine boughs (26,000)
-    for (let k = 0; k < 26000; k++, idx++) {
-      const hRatio = 1.0 - Math.pow(rand(), 0.78);
-      const tierCount = 9.0;
-      const tierPos = (hRatio * tierCount) % 1.0;
-      const tierEnvelope = 1.0 - 0.28 * Math.pow(tierPos, 0.85);
-      const maxR = TREE_BASE_RADIUS * Math.pow(1.0 - hRatio, 0.92) * tierEnvelope;
+    // Layer 0: 12-tier sculpted pine boughs with deep velvet interior & warm champagne micro-lights (66%)
+    const BOUGH_COUNT = Math.floor(TOTAL_PARTICLES * 0.66);
+    for (let k = 0; k < BOUGH_COUNT; k++, idx++) {
+      const hRatio = 1.0 - Math.pow(rand(), 0.74);
+      const tierCount = 12.0;
+      const tierF = hRatio * tierCount;
+      const tierId = Math.floor(tierF);
+      const tierPos = tierF - tierId;
+      // Distinct overlapping conifer tiers: flared lush lower skirt of each tier, tucked crevice above
+      const tierEnvelope = 1.0 - 0.34 * Math.pow(tierPos, 0.78);
+      const maxR = TREE_BASE_RADIUS * Math.pow(1.0 - hRatio, 0.90) * tierEnvelope;
       const angle = rand() * TAU;
-      const lobes = 7 + Math.floor((1.0 - hRatio) * 3);
-      const branchWave = 0.84 + 0.16 * Math.cos(angle * lobes + Math.floor(hRatio * tierCount) * 1.15);
-      const shellMix = rand() < 0.72 ? Math.pow(rand(), 0.26) : rand() * 0.72;
-      const r = maxR * branchWave * shellMix;
-      const droop = (r / (TREE_BASE_RADIUS + 0.01)) * 0.32 * (1.0 - hRatio * 0.45);
-      const y = 0.28 + hRatio * (TREE_HEIGHT - 0.32) - droop + (rand() - 0.5) * 0.06;
+      const lobes = 8 + Math.floor((1.0 - hRatio) * 4);
+      const branchWave = 0.76 + 0.24 * Math.cos(angle * lobes + tierId * 1.37);
+      const twigRipple = 0.92 + 0.08 * Math.sin(angle * lobes * 3.0 + tierId * 2.1);
+
+      // Rich volumetric layering: 22% deep interior pine core, 52% mid-boughs, 26% feathered glowing outer tips
+      const zone = rand();
+      const shellMix =
+        zone < 0.22
+          ? 0.22 + rand() * 0.44
+          : zone < 0.74
+            ? 0.62 + Math.pow(rand(), 0.52) * 0.34
+            : 0.90 + rand() * 0.14;
+      const r = maxR * branchWave * twigRipple * shellMix;
+
+      // Graceful conifer bough droop + subtle icicle fringe dip at outer tips
+      const droop = (r / (TREE_BASE_RADIUS + 0.01)) * 0.38 * (1.0 - hRatio * 0.42);
+      const fringeDip = shellMix > 0.92 && rand() < 0.35 ? rand() * 0.12 : 0.0;
+      const y = 0.26 + hRatio * (TREE_HEIGHT - 0.28) - droop - fringeDip + (rand() - 0.5) * 0.055;
 
       treePos[idx * 3] = Math.cos(angle) * r;
-      treePos[idx * 3 + 1] = Math.max(0.12, y);
+      treePos[idx * 3 + 1] = Math.max(0.10, y);
       treePos[idx * 3 + 2] = Math.sin(angle) * r;
 
-      // Deep cobalt heart -> cerulean -> glacial ice needle tips
-      const edge = clamp(shellMix * 0.78 + hRatio * 0.26, 0, 1);
-      if (edge < 0.5) {
-        const t = edge / 0.5;
-        setColor(idx, lerp(0.05, 0.13, t), lerp(0.18, 0.42, t), lerp(0.52, 0.88, t));
+      // Couture Midnight Sapphire x Champagne Gold x Pearl Frost palette
+      const tipWarm = shellMix > 0.72 && rand() < 0.26;
+      const roseFrost = !tipWarm && shellMix > 0.78 && rand() < 0.09;
+      if (tipWarm) {
+        // Warm champagne gold & soft amber micro-lights nestled inside midnight pine
+        const w = rand();
+        setColor(idx, lerp(0.88, 1.0, w), lerp(0.74, 0.89, w), lerp(0.48, 0.72, w));
+      } else if (roseFrost) {
+        // Whisper of frosted pearl-rose shimmer for luxury warmth
+        setColor(idx, 0.92, 0.80, 0.88);
       } else {
-        const t = (edge - 0.5) / 0.5;
-        setColor(idx, lerp(0.13, 0.52, t), lerp(0.42, 0.84, t), lerp(0.88, 1.0, t));
+        // Deep velvet midnight-indigo interior -> royal sapphire -> glacial ice-silver tips
+        const edge = clamp(shellMix * 0.82 + hRatio * 0.20, 0, 1);
+        if (edge < 0.48) {
+          const t = edge / 0.48;
+          setColor(idx, lerp(0.03, 0.10, t), lerp(0.10, 0.30, t), lerp(0.32, 0.74, t));
+        } else {
+          const t = (edge - 0.48) / 0.52;
+          setColor(idx, lerp(0.10, 0.56, t), lerp(0.30, 0.84, t), lerp(0.74, 1.0, t));
+        }
+        if (shellMix > 0.94 && rand() < 0.14) setColor(idx, 0.86, 0.95, 1.0);
       }
-      if (shellMix > 0.92 && rand() < 0.07) setColor(idx, 0.78, 0.92, 1.0);
 
-      setMeta(idx, 0.68 + rand() * 1.2 + (shellMix > 0.88 ? 0.3 : 0.0), 0.0, hRatio);
-      setVortex(idx, 1.45, 7.8, true);
+      // Mix of ultra-fine stardust specks + lush mid-needle clusters
+      const isFineDust = rand() < 0.52;
+      const ptSize = isFineDust
+        ? 0.42 + rand() * 0.55
+        : 0.85 + rand() * 1.05 + (tipWarm ? 0.28 : 0.0);
+      setMeta(idx, ptSize, 0.0, hRatio);
+      setVortex(idx, 1.45, 7.9, true);
       setNebula(idx);
     }
 
-    // Layer 1: twin silk ribbons drawn by the comets (6,000)
-    for (let k = 0; k < 6000; k++, idx++) {
+    // Layer 1: twin stardust streams trailing the couture silk ribbon (13%)
+    const RIBBON_COUNT = Math.floor(TOTAL_PARTICLES * 0.13);
+    for (let k = 0; k < RIBBON_COUNT; k++, idx++) {
       const ribbonId = k % 2;
       const t = rand();
       const angle = t * RIBBON_TURNS * TAU + (ribbonId ? Math.PI : 0);
-      const baseR = TREE_BASE_RADIUS * 1.05 * Math.pow(1.0 - t, 0.94) + 0.07;
-      const r = baseR + (rand() - 0.5) * 0.13 * (1.0 - t * 0.5);
-      const y = 0.22 + t * (TREE_HEIGHT - 0.26) + (rand() - 0.5) * 0.07;
+      const baseR = TREE_BASE_RADIUS * 1.05 * Math.pow(1.0 - t, 0.93) + 0.08;
+      const r = baseR + (rand() - 0.5) * 0.16 * (1.0 - t * 0.45);
+      const y = 0.22 + t * (TREE_HEIGHT - 0.26) + (rand() - 0.5) * 0.09;
 
       treePos[idx * 3] = Math.cos(angle) * r;
       treePos[idx * 3 + 1] = y;
       treePos[idx * 3 + 2] = Math.sin(angle) * r;
 
       if (ribbonId === 0) {
-        setColor(idx, lerp(0.40, 0.78, t), lerp(0.78, 0.95, t), 1.0); // ice-cyan
+        // Ice-diamond & pale cyan-violet stardust counter-helix
+        setColor(idx, lerp(0.46, 0.82, t), lerp(0.78, 0.95, t), 1.0);
       } else {
-        setColor(idx, lerp(0.84, 0.94, rand()), lerp(0.82, 0.90, rand()), lerp(0.74, 0.86, rand())); // champagne-silver
+        // Warm champagne-gold & ivory stardust hugging the silk ribbon
+        setColor(idx, lerp(0.92, 1.0, rand()), lerp(0.80, 0.92, rand()), lerp(0.56, 0.78, rand()));
       }
 
-      setMeta(idx, 0.8 + rand() * 1.25, 1.0, t);
+      setMeta(idx, 0.55 + rand() * 1.15, 1.0, t);
       setVortex(idx, 1.55, 6.4, true);
       setNebula(idx);
     }
 
-    // Layer 2: jewel light nodes (1,200)
-    for (let k = 0; k < 1200; k++, idx++) {
-      const hRatio = 0.04 + Math.pow(rand(), 0.82) * 0.9;
-      const r = TREE_BASE_RADIUS * Math.pow(1.0 - hRatio, 0.91) * (0.86 + rand() * 0.17);
+    // Layer 2: sparkling diamond & warm amber jewel nodes (5%)
+    const JEWEL_COUNT = Math.floor(TOTAL_PARTICLES * 0.05);
+    for (let k = 0; k < JEWEL_COUNT; k++, idx++) {
+      const hRatio = 0.03 + Math.pow(rand(), 0.80) * 0.92;
+      const r = TREE_BASE_RADIUS * Math.pow(1.0 - hRatio, 0.90) * (0.82 + rand() * 0.22);
       const angle = rand() * TAU;
       treePos[idx * 3] = Math.cos(angle) * r;
-      treePos[idx * 3 + 1] = 0.3 + hRatio * (TREE_HEIGHT - 0.4);
+      treePos[idx * 3 + 1] = 0.28 + hRatio * (TREE_HEIGHT - 0.36);
       treePos[idx * 3 + 2] = Math.sin(angle) * r;
-      if (rand() < 0.74) setColor(idx, 0.56, 0.86, 1.0);
-      else setColor(idx, 0.96, 0.87, 0.72);
-      setMeta(idx, 1.9 + rand() * 1.7, 2.0, hRatio);
+      const pick = rand();
+      if (pick < 0.48) setColor(idx, 0.64, 0.90, 1.0); // glacial diamond
+      else if (pick < 0.86) setColor(idx, 1.0, 0.86, 0.62); // warm champagne gold
+      else setColor(idx, 0.96, 0.82, 0.88); // frosted pearl-rose
+      setMeta(idx, 1.45 + rand() * 1.65, 2.0, hRatio);
       setVortex(idx, 1.7, 7.2, true);
       setNebula(idx);
     }
 
-    // Layer 3: inner energy spine (1,800)
-    for (let k = 0; k < 1800; k++, idx++) {
+    // Layer 3: deep midnight energy spine & inner depth anchor (4%)
+    const CORE_COUNT = Math.floor(TOTAL_PARTICLES * 0.04);
+    for (let k = 0; k < CORE_COUNT; k++, idx++) {
       const hRatio = rand();
       const angle = rand() * TAU;
-      const r = 0.22 * (1.0 - hRatio * 0.78) * Math.sqrt(rand());
+      const r = 0.28 * (1.0 - hRatio * 0.74) * Math.sqrt(rand());
       treePos[idx * 3] = Math.cos(angle) * r;
       treePos[idx * 3 + 1] = hRatio * (TREE_HEIGHT - 0.15);
       treePos[idx * 3 + 2] = Math.sin(angle) * r;
-      setColor(idx, lerp(0.10, 0.34, hRatio), lerp(0.28, 0.66, hRatio), lerp(0.70, 1.0, hRatio));
-      setMeta(idx, 0.8 + rand() * 1.0, 3.0, hRatio);
+      setColor(idx, lerp(0.06, 0.26, hRatio), lerp(0.18, 0.56, hRatio), lerp(0.55, 0.95, hRatio));
+      setMeta(idx, 0.7 + rand() * 0.95, 3.0, hRatio);
       setVortex(idx, 1.35, 3.6, false);
       setNebula(idx);
     }
 
-    // Layer 4: persistent ground stardust skirt (remaining 6,400)
+    // Layer 4: persistent concentric ground stardust skirt (remaining ~12%)
     while (idx < TOTAL_PARTICLES) {
-      setVortex(idx, 1.5, 8.6, true);
+      setVortex(idx, 1.35, 8.6, true);
       const vx = vortexPos[idx * 3];
       const vy = vortexPos[idx * 3 + 1];
       const vz = vortexPos[idx * 3 + 2];
-      treePos[idx * 3] = vx * 1.08;
-      treePos[idx * 3 + 1] = vy * 0.6;
-      treePos[idx * 3 + 2] = vz * 1.08;
+      treePos[idx * 3] = vx * 1.04;
+      treePos[idx * 3 + 1] = vy * 0.55;
+      treePos[idx * 3 + 2] = vz * 1.04;
 
-      const distNorm = clamp((Math.hypot(vx, vz) - 1.5) / 7.1, 0, 1);
-      if (rand() < 0.3) {
-        setColor(idx, lerp(0.92, 0.70, distNorm), lerp(0.82, 0.68, distNorm), lerp(0.66, 0.72, distNorm));
+      const distNorm = clamp((Math.hypot(vx, vz) - 1.35) / 7.25, 0, 1);
+      if (rand() < 0.36) {
+        setColor(idx, lerp(0.98, 0.74, distNorm), lerp(0.84, 0.68, distNorm), lerp(0.58, 0.68, distNorm));
       } else {
-        setColor(idx, lerp(0.32, 0.14, distNorm), lerp(0.68, 0.42, distNorm), lerp(1.0, 0.80, distNorm));
+        setColor(idx, lerp(0.36, 0.14, distNorm), lerp(0.72, 0.40, distNorm), lerp(1.0, 0.78, distNorm));
       }
-      setMeta(idx, 0.62 + rand() * 1.1, 4.0, 0.0);
+      setMeta(idx, 0.52 + rand() * 1.05, 4.0, 0.0);
       setNebula(idx);
       idx++;
     }
@@ -489,7 +530,7 @@
       this.elCleanBtn = document.getElementById("clean-btn");
       this.elRestoreBtn = document.getElementById("restore-ui-btn");
       this.elGestureTip = document.getElementById("gesture-tip");
-      if (window.matchMedia("(pointer: coarse)").matches) {
+      if (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768) {
         this.elGestureTip.textContent = "单指拖动旋转视角 · 轻点树身点亮许愿脉冲";
       }
       this.elHeader = document.getElementById("scene-header");
@@ -614,9 +655,9 @@
       if (this.gl) this.resizeBackgroundTarget();
 
       const aspect = this.width / Math.max(this.height, 1);
-      this.baseActiveDist = aspect < 0.78 ? 13.8 : aspect < 1.1 ? 11.4 : 10.2;
-      // Portrait phones: aim a little higher so the crowned star clears the title block
-      this.activeLookY = aspect < 0.78 ? 3.5 : 2.75;
+      this.baseActiveDist = aspect < 0.78 ? 14.8 : aspect < 1.1 ? 11.4 : 10.2;
+      // Portrait phones: aim slightly higher so the faceted crystal crown clears the header with breathing room
+      this.activeLookY = aspect < 0.78 ? 3.82 : 2.82;
       if (this.stage === "active" && !this.hasInteracted) {
         this.camTarget.dist = this.baseActiveDist;
         this.camTarget.lookY = this.activeLookY;
@@ -1207,33 +1248,36 @@
       ctx.restore();
     }
 
-    // Layered cross star: soft corona, anamorphic spikes, crystalline diagonals, warm heart
+    // Sculpted faceted 5-point crystalline star + champagne-ice corona & whisper-fine anamorphic glint
     drawStar(ctx, x, y, s, I, t) {
-      const pulse = 0.93 + 0.07 * Math.sin(t * 2.6);
+      const pulse = 0.94 + 0.06 * Math.sin(t * 2.5);
       const k = s * pulse;
+      const crownMix = smoothstep(0.45, 0.98, this.tl.form);
       ctx.save();
       ctx.translate(x, y);
 
-      const rHalo = 64 * k;
+      // 1. Warm champagne & glacial blue atmospheric corona
+      const rHalo = 68 * k;
       const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, rHalo);
-      halo.addColorStop(0, `rgba(236, 246, 255, ${(0.62 * I).toFixed(3)})`);
-      halo.addColorStop(0.14, `rgba(160, 220, 255, ${(0.34 * I).toFixed(3)})`);
-      halo.addColorStop(0.42, `rgba(60, 140, 240, ${(0.10 * I).toFixed(3)})`);
+      halo.addColorStop(0, `rgba(255, 246, 224, ${(0.68 * I).toFixed(3)})`);
+      halo.addColorStop(0.16, `rgba(246, 212, 148, ${(0.34 * I).toFixed(3)})`);
+      halo.addColorStop(0.40, `rgba(92, 176, 255, ${(0.14 * I).toFixed(3)})`);
       halo.addColorStop(1, "rgba(30, 90, 200, 0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(0, 0, rHalo, 0, TAU);
       ctx.fill();
 
+      // 2. Whisper-thin anamorphic diffraction spikes
       const spike = (len, width, alpha, rot) => {
         ctx.save();
         ctx.rotate(rot);
         const g = ctx.createLinearGradient(-len, 0, len, 0);
-        g.addColorStop(0, "rgba(110, 200, 255, 0)");
-        g.addColorStop(0.36, `rgba(150, 222, 255, ${(alpha * 0.4).toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(246, 250, 255, ${alpha.toFixed(3)})`);
-        g.addColorStop(0.64, `rgba(150, 222, 255, ${(alpha * 0.4).toFixed(3)})`);
-        g.addColorStop(1, "rgba(110, 200, 255, 0)");
+        g.addColorStop(0, "rgba(130, 204, 255, 0)");
+        g.addColorStop(0.36, `rgba(218, 232, 255, ${(alpha * 0.42).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(255, 248, 232, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.64, `rgba(218, 232, 255, ${(alpha * 0.42).toFixed(3)})`);
+        g.addColorStop(1, "rgba(130, 204, 255, 0)");
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(-len, 0);
@@ -1242,18 +1286,66 @@
         ctx.fill();
         ctx.restore();
       };
-      spike(92 * k, 2.8 * k, 0.78 * I, 0); // horizontal
-      spike(104 * k, 2.8 * k, 0.82 * I, Math.PI / 2); // vertical, slightly taller
-      const drift = Math.sin(t * 0.6) * 0.05;
-      spike(40 * k, 1.6 * k, 0.48 * I, Math.PI / 4 + drift);
-      spike(40 * k, 1.6 * k, 0.48 * I, -Math.PI / 4 + drift);
+      spike(84 * k, 2.2 * k, 0.72 * I, 0);
+      spike(92 * k, 2.2 * k, 0.74 * I, Math.PI / 2);
 
-      // Warm champagne heart as a gradient, never a hard white dot
-      const rc = 7 * k;
+      // 3. Sculpted 3D faceted 5-point champagne-crystal star (emerges cleanly as tree crowns)
+      if (crownMix > 0.02) {
+        const R = 25 * k * (0.65 + 0.35 * crownMix);
+        const rIn = R * 0.40;
+        const sway = Math.sin(t * 0.9) * 0.08;
+        ctx.save();
+        ctx.rotate(sway);
+        ctx.globalCompositeOperation = "source-over";
+        const verts = [];
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rad = i % 2 === 0 ? R : rIn;
+          verts.push([Math.cos(ang) * rad, Math.sin(ang) * rad]);
+        }
+        // Faceted triangles from center to each edge: alternating sunlit champagne gold & glacial pearl facets
+        for (let i = 0; i < 10; i++) {
+          const v0 = verts[i];
+          const v1 = verts[(i + 1) % 10];
+          const lit = i % 2 === 0;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(v0[0], v0[1]);
+          ctx.lineTo(v1[0], v1[1]);
+          ctx.closePath();
+          ctx.fillStyle = lit
+            ? `rgba(255, 238, 196, ${(0.88 * crownMix).toFixed(3)})`
+            : `rgba(176, 208, 246, ${(0.72 * crownMix).toFixed(3)})`;
+          ctx.fill();
+        }
+        // Crisp glowing wireframe edges + inner star ridge lines
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = `rgba(255, 246, 224, ${(0.92 * crownMix).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.9, 1.25 * k);
+        ctx.lineJoin = "miter";
+        ctx.beginPath();
+        ctx.moveTo(verts[0][0], verts[0][1]);
+        for (let i = 1; i < 10; i++) ctx.lineTo(verts[i][0], verts[i][1]);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 250, 238, ${(0.52 * crownMix).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.6, 0.75 * k);
+        for (let i = 0; i < 10; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(verts[i][0], verts[i][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 4. Warm pearl-gold radiant core
+      const rc = 8.5 * k;
       const heart = ctx.createRadialGradient(0, 0, 0, 0, 0, rc);
-      heart.addColorStop(0, `rgba(255, 250, 240, ${Math.min(1, 0.95 * I).toFixed(3)})`);
-      heart.addColorStop(0.45, `rgba(250, 236, 214, ${(0.45 * I).toFixed(3)})`);
-      heart.addColorStop(1, "rgba(240, 220, 200, 0)");
+      heart.addColorStop(0, `rgba(255, 252, 242, ${Math.min(1, 0.96 * I).toFixed(3)})`);
+      heart.addColorStop(0.45, `rgba(255, 232, 186, ${(0.50 * I).toFixed(3)})`);
+      heart.addColorStop(1, "rgba(240, 210, 160, 0)");
       ctx.fillStyle = heart;
       ctx.beginPath();
       ctx.arc(0, 0, rc, 0, TAU);

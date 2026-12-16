@@ -70,11 +70,11 @@
 
     /* ---------------- Sky ---------------- */
     vec3 skyBase(float h) {
-      vec3 horizonCol = vec3(0.046, 0.128, 0.270);
-      vec3 midCol = vec3(0.016, 0.050, 0.132);
-      vec3 zenithCol = vec3(0.005, 0.015, 0.046);
-      vec3 c = mix(horizonCol, midCol, smoothstep(0.0, 0.24, h));
-      return mix(c, zenithCol, smoothstep(0.2, 0.8, h));
+      vec3 horizonCol = vec3(0.036, 0.104, 0.235);
+      vec3 midCol = vec3(0.011, 0.032, 0.094);
+      vec3 zenithCol = vec3(0.004, 0.009, 0.032);
+      vec3 c = mix(horizonCol, midCol, smoothstep(0.0, 0.26, h));
+      return mix(c, zenithCol, smoothstep(0.22, 0.82, h));
     }
 
     vec3 stars(vec2 p) {
@@ -98,39 +98,40 @@
       return c;
     }
 
-    // Curtain aurora: folded silk ribbons with vertical ray striations.
+    // Curtain aurora: folded silk ribbons with vertical ray striations in arctic teal, sapphire & soft amethyst.
     vec3 aurora(vec2 p) {
       vec3 acc = vec3(0.0);
-      if (p.y < 0.0) return acc;
+      if (p.y < -0.02) return acc;
       float t = uTime;
       for (int i = 0; i < 3; i++) {
         float fi = float(i);
-        float depth = 1.0 + fi * 0.6;
-        float x = p.x * (0.85 + fi * 0.28) + fi * 3.7 + uYaw * (0.32 - fi * 0.06);
-        vec2 wp = vec2(x * 0.55 + t * 0.016 * (1.0 + fi * 0.35), fi * 7.1 + t * 0.009);
+        float depth = 1.0 + fi * 0.52;
+        float x = p.x * (0.82 + fi * 0.26) + fi * 3.7 + uYaw * (0.32 - fi * 0.06);
+        vec2 wp = vec2(x * 0.58 + t * 0.018 * (1.0 + fi * 0.35), fi * 7.1 + t * 0.010);
         float w = fbm3(wp);
-        float w2 = fbm3(wp + vec2(0.018, 0.0));
+        float w2 = fbm3(wp + vec2(0.016, 0.0));
         // Brighter where the curtain folds edge-on toward the viewer
-        float fold = clamp(0.010 / (abs(w2 - w) + 0.005), 0.0, 2.0);
-        // Large slow swirls bend the curtain like hanging silk
-        float swirl = sin(x * 1.15 + t * 0.045 + fi * 2.3 + w * 2.0) * 0.055 + sin(x * 2.7 - t * 0.03 + fi) * 0.02;
-        float base = (0.15 + fi * 0.05) + (w - 0.5) * 0.2 / depth + swirl / depth;
-        float height = 0.34 - fi * 0.07;
+        float fold = clamp(0.013 / (abs(w2 - w) + 0.0045), 0.0, 2.3);
+        // Large sweeping swirls bend the curtain like hanging silk
+        float swirl = sin(x * 1.18 + t * 0.048 + fi * 2.3 + w * 2.3) * 0.075 + sin(x * 2.6 - t * 0.032 + fi) * 0.026;
+        float base = (0.14 + fi * 0.055) + (w - 0.5) * 0.22 / depth + swirl / depth;
+        float height = 0.40 - fi * 0.07;
         float k = (p.y - base) / height;
-        if (k < -0.2 || k > 1.4) continue;
-        float lower = smoothstep(-0.10, 0.015, k);
-        float profile = lower * exp(-max(k, 0.0) * 2.3);
-        float sx = x + w * 2.4;
-        float s1 = noise(vec2(sx * 36.0, t * 0.22 + fi * 4.0));
-        float s2 = noise(vec2(sx * 88.0, t * 0.35 - fi * 2.0));
-        float sm = s1 * 0.62 + s2 * 0.38;
-        float stria = 0.5 + 0.7 * sm * sm;
-        float breathe = 0.5 + 0.5 * sin(t * 0.19 + x * 1.25 + fi * 2.1 + w * 4.0);
-        vec3 col = mix(vec3(0.09, 0.56, 0.54), vec3(0.15, 0.52, 1.0), smoothstep(0.0, 0.34, k));
-        col = mix(col, vec3(0.19, 0.14, 0.44), smoothstep(0.45, 1.1, k));
-        acc += col * profile * stria * (0.35 + 0.65 * breathe) * (0.45 + 0.4 * fold) * (0.42 / depth);
+        if (k < -0.2 || k > 1.45) continue;
+        float lower = smoothstep(-0.10, 0.02, k);
+        float profile = lower * exp(-max(k, 0.0) * 2.05);
+        float sx = x + w * 2.6;
+        float s1 = noise(vec2(sx * 34.0, t * 0.22 + fi * 4.0));
+        float s2 = noise(vec2(sx * 82.0, t * 0.36 - fi * 2.0));
+        float sm = s1 * 0.60 + s2 * 0.40;
+        float stria = 0.48 + 0.88 * sm * sm;
+        float breathe = 0.5 + 0.5 * sin(t * 0.20 + x * 1.25 + fi * 2.1 + w * 4.0);
+        // Arctic emerald-teal skirt -> luminous cerulean -> ethereal amethyst-violet upper fringe
+        vec3 col = mix(vec3(0.06, 0.62, 0.62), vec3(0.16, 0.52, 1.0), smoothstep(0.0, 0.36, k));
+        col = mix(col, vec3(0.38, 0.20, 0.66), smoothstep(0.42, 1.05, k));
+        acc += col * profile * stria * (0.40 + 0.60 * breathe) * (0.46 + 0.46 * fold) * (0.50 / depth);
       }
-      return acc * (1.08 + 0.6 * uAurora);
+      return acc * (1.16 + 0.62 * uAurora);
     }
 
     vec3 meteor(vec2 p, vec4 m) {
@@ -522,18 +523,18 @@
       col += vec3(0.42, 0.82, 1.0) * scanHit * 0.32;
       col += vec3(0.40, 0.76, 1.0) * shockHit * 0.40;
 
-      // Depth cue: the far side of the tree recedes, the near side glints
+      // Depth cue: the far side of the tree recedes into midnight velvet, the near side glints crisply
       float dCam = length(pos - uCamPos) - uFocus;
-      float cue = clamp(1.0 - dCam * 0.10, 0.5, 1.2);
+      float cue = clamp(1.0 - dCam * 0.13, 0.38, 1.24);
 
       float density;
-      if (layer < 0.5) density = mix(0.95, 0.46, h * h);
-      else if (layer < 1.5) density = 0.82;
-      else if (layer < 2.5) density = 0.86;
-      else if (layer < 3.5) density = 0.30;
-      else density = 0.60;
-      float vortexAlpha = 0.56 * (0.45 + 0.55 * smoothstep(9.0, 3.5, vr));
-      float alpha = mix(vortexAlpha, density, morph) * (0.45 + 0.55 * twinkle) * cue;
+      if (layer < 0.5) density = mix(0.84, 0.48, h * h);
+      else if (layer < 1.5) density = 0.76;
+      else if (layer < 2.5) density = 0.92;
+      else if (layer < 3.5) density = 0.26;
+      else density = 0.58;
+      float vortexAlpha = 0.52 * (0.45 + 0.55 * smoothstep(9.0, 3.5, vr));
+      float alpha = mix(vortexAlpha, density, morph) * (0.44 + 0.56 * twinkle) * cue;
       alpha += pulseHit * 0.10 + scanHit * 0.12;
 
       // Jewels become large photographic bokeh while they rest in the vortex
@@ -541,9 +542,9 @@
       vBokeh = isJewel * (1.0 - morph);
 
       float dist = max(clipPos.w, 0.65);
-      float baseScale = uViewportH * 0.00132 * uDpr;
+      float baseScale = uViewportH * 0.00126 * uDpr;
       float sizeBoost = (1.0 + isJewel * (1.0 - morph) * 0.7) * (1.0 + pulseHit * 0.2 + scanHit * 0.18 + shockHit * 0.3);
-      gl_PointSize = clamp(pSize * sizeBoost * 15.8 * baseScale / dist, 1.0, 34.0);
+      gl_PointSize = clamp(pSize * sizeBoost * 14.2 * baseScale / dist, 1.0, 30.0);
 
       vColor = col;
       vAlpha = alpha;

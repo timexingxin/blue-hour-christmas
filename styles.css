@@ -748,32 +748,24 @@ body.is-clean .restore-ui-btn:focus-visible {
 
 @media (max-width: 768px) {
   .scene-header {
-    top: 18px;
+    top: 14px;
     left: 16px;
     right: 16px;
   }
 
   .signature-tagline {
-    gap: 10px;
-    margin-top: 10px;
-    font-size: 0.62rem;
-    letter-spacing: 0.22em;
-    white-space: nowrap;
-  }
-
-  .tagline-rule {
-    width: 28px;
+    display: none;
   }
 
   .blessing-copy {
     max-width: 100%;
-    font-size: 0.95rem;
-    line-height: 1.8;
-    letter-spacing: 0.05em;
+    font-size: 0.92rem;
+    line-height: 1.72;
+    letter-spacing: 0.04em;
   }
 
   .display-title {
-    font-size: clamp(2.8rem, 13vw, 3.6rem);
+    font-size: clamp(2.65rem, 12.2vw, 3.4rem);
   }
 
   .m-br {
@@ -781,12 +773,17 @@ body.is-clean .restore-ui-btn:focus-visible {
   }
 
   .dedication-line {
-    font-size: 1.12rem;
+    font-size: 1.06rem;
+    margin: 6px 0 4px;
   }
 
   .eyebrow {
-    font-size: 0.68rem;
-    letter-spacing: 0.3em;
+    font-size: 0.64rem;
+    letter-spacing: 0.28em;
+  }
+
+  body[data-stage="active"].is-idle .control-dock {
+    opacity: 0.62;
   }
 
   .control-dock {
